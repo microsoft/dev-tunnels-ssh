@@ -104,6 +104,7 @@ Legend:
 | Type         | Algorithm Name                  | Status   |
 | -------------| ------------------------------- | -------- |
 | | |
+| key-exchange | `mlkem768nistp256-sha256`       | ✔✔✔ C# [4]
 | key-exchange | `diffie-hellman-group16-sha512` | ✔✔
 | key-exchange | `diffie-hellman-group14-sha256` | ✔✔
 | key-exchange | `ecdh-sha2-nistp521`            | ✔
@@ -111,6 +112,8 @@ Legend:
 | key-exchange | `ecdh-sha2-nistp256`            | ✔✔
 | key-exchange | `curve25519-sha256`             | ??   [1]
 | | |
+| public-key   | `ssh-mldsa44-ed25519`           | ✔✔✔ C# [4]
+| public-key   | `ssh-mldsa-65`, `ssh-mldsa-44`, `ssh-mldsa-87` | ✔✔ C# [4]
 | public-key   | `rsa-sha2-512`                  | ✔✔✔
 | public-key   | `rsa-sha2-256`                  | ✔✔
 | public-key   | `ecdsa-sha2-nistp256`           | ✔✔
@@ -143,6 +146,24 @@ consideration for [.NET](https://github.com/dotnet/runtime/issues/14741) and
 https://github.com/w3c/webcrypto/issues/73) of the web crypto API. AES-CTR or
 AES-GCM works fine.
 
+[4] The C# library targets .NET Standard 2.1 and uses the runtime's public .NET 10
+cryptography APIs. It offers post-quantum algorithms before classical ones only
+when the runtime and OS support them. Existing DH/ECDH and RSA/ECDSA defaults
+remain available. To use ML-DSA for host or user authentication, supply a matching
+key; existing host keys do not change. [.NET 10 does not expose ML-KEM or ML-DSA
+on macOS](https://learn.microsoft.com/en-us/dotnet/standard/security/cross-platform-cryptography),
+even if the installed OpenSSH supports them. On Linux, .NET 10 requires OpenSSL 3.5 or later.
+
+The ML-KEM exchange combines ML-KEM-768 with P-256 as specified by
+[RFC 10042](https://www.rfc-editor.org/rfc/rfc10042). OpenSSH supports this
+variant, but may require explicitly enabling it. The library does not offer the
+X25519 variant. [OpenSSH 10.6](https://www.openssh.org/txt/release-10.6) supports
+`ssh-mldsa44-ed25519`, not the [standalone ML-DSA algorithms](https://datatracker.ietf.org/doc/draft-sfluhrer-ssh-mldsa/).
+The composite requires both signatures to verify. .NET 10 defines this parameter
+set but does not implement it; the library will offer it only when the runtime
+reports support for that exact composite. Earlier OpenSSH experimental keys
+with the `@openssh.com` suffix are not compatible.
+
 There is no plan to have built-in support for older algorithms known to be
 insecure (for example SHA-1), though in some cases these can be easily added by
 the application.
@@ -156,12 +177,12 @@ or [src/ts/ssh-keys/README.md](src/ts/ssh-keys/README.md).
 
 | Key Format           | Key Algorithm | Password Protection | Format Description |
 | -------------------- | ------------- | ------------------- | ------------------ |
-| SSH public key       | RSA<br>ECDSA  | N/A                 | Single line key algorithm name, base64-encoded key bytes, and optional comment. Files conventionally end with `.pub`.
+| SSH public key       | RSA<br>ECDSA<br>ML-DSA (C#) | N/A | Single line key algorithm name, base64-encoded key bytes, and optional comment. Files conventionally end with `.pub`.
 | PKCS#1               | RSA           | _import&nbsp;only_  | Starts with one of:<br>`-----BEGIN RSA PUBLIC KEY-----`<br>`-----BEGIN RSA PRIVATE KEY-----`
 | SEC1                 | ECDSA         | _import&nbsp;only_  | Starts with:<br>`-----BEGIN EC PRIVATE KEY-----`
-| PKCS#8               | RSA<br>ECDSA  | ✔                  | Starts with one of:<br>`-----BEGIN PUBLIC KEY-----`<br>`-----BEGIN PRIVATE KEY-----`<br>`-----BEGIN ENCRYPTED PRIVATE KEY-----`
+| PKCS#8               | RSA<br>ECDSA<br>ML-DSA (C#) | ✔ | Starts with one of:<br>`-----BEGIN PUBLIC KEY-----`<br>`-----BEGIN PRIVATE KEY-----`<br>`-----BEGIN ENCRYPTED PRIVATE KEY-----`
 | SSH2<br>_C# only_    | RSA           | ✔                  | Starts with one of:<br>`---- BEGIN SSH2 PUBLIC KEY ----`<br>`---- BEGIN SSH2 ENCRYPTED PRIVATE KEY ----`
-| OpenSSH<br>_C# only_ | RSA<br>ECDSA  | ✔                  | Starts with one of:<br>`-----BEGIN OPENSSH PUBLIC KEY-----`<br>`-----BEGIN OPENSSH PRIVATE KEY-----`
+| OpenSSH<br>_C# only_ | RSA<br>ECDSA<br>ML-DSA-44/Ed25519 | ✔ | Starts with one of:<br>`-----BEGIN OPENSSH PUBLIC KEY-----`<br>`-----BEGIN OPENSSH PRIVATE KEY-----`
 | JWK<br>_TS only_     | RSA<br>ECDSA  | N/A                 | JSON with key algorithm name and parameters
 
 ## References

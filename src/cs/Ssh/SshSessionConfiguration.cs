@@ -82,6 +82,15 @@ public class SshSessionConfiguration
 
 		if (useSecurity)
 		{
+#if SSH_ENABLE_MLKEM
+			KeyExchangeAlgorithms.Add(SshAlgorithms.KeyExchange.MlKem768Nistp256);
+#endif
+#if SSH_ENABLE_MLDSA
+			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.MlDsa44Ed25519);
+			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.MlDsa65);
+			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.MlDsa44);
+			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.MlDsa87);
+#endif
 #if SSH_ENABLE_ECDH
 			KeyExchangeAlgorithms.Add(SshAlgorithms.KeyExchange.EcdhNistp384);
 			KeyExchangeAlgorithms.Add(SshAlgorithms.KeyExchange.EcdhNistp256);
@@ -399,7 +408,7 @@ public class SshSessionConfiguration
 	internal static IEnumerable<string> GetAlgorithmNamesList<T>(IEnumerable<T?> algorithms)
 		where T : SshAlgorithm
 	{
-		return algorithms.Select((a) => a?.Name ?? "none").Distinct();
+		return GetAvailableAlgorithmNames(algorithms).Distinct();
 	}
 
 	internal KeyExchangeAlgorithm? GetKeyExchangeAlgorithm(string? name)
@@ -445,7 +454,7 @@ public class SshSessionConfiguration
 		GetAvailableAlgorithmNames(CompressionAlgorithms);
 
 	private static IEnumerable<string> GetAvailableAlgorithmNames<T>(
-		ICollection<T?> algorithms) where T : SshAlgorithm
+		IEnumerable<T?> algorithms) where T : SshAlgorithm
 	{
 		return algorithms.Where((a) => a?.IsAvailable != false)
 			.Select((a) => a?.Name ?? "none");

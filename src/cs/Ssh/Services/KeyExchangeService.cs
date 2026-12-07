@@ -82,13 +82,20 @@ internal class KeyExchangeService : SshService
 
 		newAlgorithms.IsExtensionInfoRequested = this.exchangeContext.IsExtensionInfoRequested;
 
-		this.exchangeContext = null;
+		AbortKeyExchange();
 		return newAlgorithms;
 	}
 
 	internal void AbortKeyExchange()
 	{
+		this.exchangeContext?.Exchange?.Dispose();
 		this.exchangeContext = null;
+	}
+
+	protected override void Dispose(bool disposing)
+	{
+		if (disposing) AbortKeyExchange();
+		base.Dispose(disposing);
 	}
 
 	internal Task HandleMessageAsync(SshMessage message, CancellationToken cancellation)
@@ -264,6 +271,7 @@ internal class KeyExchangeService : SshService
 					this.exchangeContext!.KeyExchange);
 				if (kexAlgorithm != null)
 				{
+					this.exchangeContext.Exchange?.Dispose();
 					this.exchangeContext.Exchange = kexAlgorithm!.CreateKeyExchange();
 					this.exchangeContext.ExchangeValue =
 						this.exchangeContext.Exchange.StartKeyExchange().ToArray();
@@ -381,10 +389,18 @@ internal class KeyExchangeService : SshService
 		var serverHmac = Session.Config.GetHmacAlgorithm(this.exchangeContext.ServerHmac);
 		var clientHmac = Session.Config.GetHmacAlgorithm(this.exchangeContext.ClientHmac);
 
-		var keyExchange = kexAlg.CreateKeyExchange();
+		using var keyExchange = kexAlg.CreateKeyExchange();
 		var clientExchangeValue = message.E;
-		var serverExchangeValue = keyExchange.StartKeyExchange();
-		var sharedSecret = keyExchange.DecryptKeyExchange(clientExchangeValue);
+		Buffer serverExchangeValue, sharedSecret;
+		if (keyExchange is IKeyEncapsulation kem)
+		{
+			serverExchangeValue = kem.Encapsulate(clientExchangeValue, out sharedSecret);
+		}
+		else
+		{
+			serverExchangeValue = keyExchange.StartKeyExchange();
+			sharedSecret = keyExchange.DecryptKeyExchange(clientExchangeValue);
+		}
 		
 		// RFC 8332 §3: Host key blob MUST use "ssh-rsa", not the signature algorithm name.
 		// PuTTY-based clients (FileZilla, WinSCP) reject host keys with wrong key type.
@@ -616,11 +632,11 @@ internal class KeyExchangeService : SshService
 		writer.WriteBinary(this.exchangeContext?.ServerKexInitPayload ?? Array.Empty<byte>());
 		writer.WriteBinary(hostKeyAndCerts);
 
-		// These values are formatted as bigints (with leading zeroes if the first bit is high)
-		// even though they might not really be bigints, depending on the key-exchange algorithm.
-		writer.Write(BigInt.FromByteArray(clientExchangeValue.ToArray(), unsigned: true));
-		writer.Write(BigInt.FromByteArray(serverExchangeValue.ToArray(), unsigned: true));
-		writer.Write(BigInt.FromByteArray(sharedSecret.ToArray(), unsigned: true));
+		// Each algorithm already supplies its wire encoding: signed mpint contents for DH,
+		// an EC point for ECDH, or opaque byte strings for hybrid KEX (RFC 10042).
+		writer.WriteBinary(clientExchangeValue);
+		writer.WriteBinary(serverExchangeValue);
+		writer.WriteBinary(sharedSecret);
 
 		Buffer result = new Buffer(keyExchange.DigestLength);
 		keyExchange.Sign(writer.ToBuffer(), result);

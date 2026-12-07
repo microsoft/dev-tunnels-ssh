@@ -31,26 +31,22 @@ public class PublicKeyFormatter : IKeyFormatter
 			}
 		}
 
-		if (keyData.KeyType == Rsa.KeyAlgorithmName)
+		IKeyPair? keyPair = keyData.KeyType switch
 		{
-			var keyPair = new Rsa.KeyPair();
-			keyPair.SetPublicKeyBytes(keyData.Data);
-			keyPair.Comment = keyData.Headers.TryGetValue("Comment", out var comment)
-				? comment : null;
-			return keyPair;
-		}
-		else if (keyData.KeyType == ECDsa.ECDsaSha2Nistp256 ||
-			keyData.KeyType == ECDsa.ECDsaSha2Nistp384 ||
-			keyData.KeyType == ECDsa.ECDsaSha2Nistp521)
-		{
-			var keyPair = new ECDsa.KeyPair();
-			keyPair.SetPublicKeyBytes(keyData.Data);
-			keyPair.Comment = keyData.Headers.TryGetValue("Comment", out var comment)
-				? comment : null;
-			return keyPair;
-		}
-
-		return null;
+			Rsa.KeyAlgorithmName => new Rsa.KeyPair(),
+			ECDsa.ECDsaSha2Nistp256 or ECDsa.ECDsaSha2Nistp384 or ECDsa.ECDsaSha2Nistp521 => new ECDsa.KeyPair(),
+#if SSH_ENABLE_MLDSA
+			MlDsa.MlDsa44 => SshAlgorithms.PublicKey.MlDsa44.CreateKeyPair(),
+			MlDsa.MlDsa65 => SshAlgorithms.PublicKey.MlDsa65.CreateKeyPair(),
+			MlDsa.MlDsa87 => SshAlgorithms.PublicKey.MlDsa87.CreateKeyPair(),
+			MlDsa.MlDsa44Ed25519 => SshAlgorithms.PublicKey.MlDsa44Ed25519.CreateKeyPair(),
+#endif
+			_ => null,
+		};
+		if (keyPair == null) return null;
+		keyPair.SetPublicKeyBytes(keyData.Data);
+		keyPair.Comment = keyData.Headers.TryGetValue("Comment", out var comment) ? comment : null;
+		return keyPair;
 	}
 
 	/// <inheritdoc/>

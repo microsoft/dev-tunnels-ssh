@@ -163,6 +163,11 @@ A set of common algorithms for key-exchange, encryption, HMAC, and public-key
 auth are built-in, exposed via the `SshAlgorithms` class. A subset of those
 (the most secure ones) are enabled in `SshSessionConfiguration.Default`.
 
+On a capable .NET 10 or later runtime, the default configuration prefers
+`mlkem768nistp256-sha256` key exchange and ML-DSA signatures. Check an
+algorithm's `IsAvailable` property before generating a key. Unavailable
+algorithms are excluded from negotiation; existing classical keys still work.
+
 ### Authentication
 Two-way authentication is supported. A server or client MUST handle the
 `Session.Authenticating` event to confirm authentication, otherwise

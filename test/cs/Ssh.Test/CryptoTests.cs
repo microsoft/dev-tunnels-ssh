@@ -9,6 +9,96 @@ namespace Microsoft.DevTunnels.Ssh.Test;
 
 public class CryptoTests
 {
+#if SSH_ENABLE_MLKEM
+	[Fact]
+	public void MlKemAvailabilityAndPreference()
+	{
+		var kem = SshAlgorithms.KeyExchange.MlKem768Nistp256;
+#if NET10_0_OR_GREATER
+		Assert.Equal(System.Security.Cryptography.MLKem.IsSupported, kem.IsAvailable);
+#endif
+		var config = new SshSessionConfiguration();
+		Assert.Same(kem, config.KeyExchangeAlgorithms.First());
+		Assert.Contains(SshAlgorithms.KeyExchange.EcdhNistp256, config.KeyExchangeAlgorithms);
+		Assert.Contains(SshAlgorithms.KeyExchange.DHGroup14Sha256, config.KeyExchangeAlgorithms);
+	}
+
+	[SkippableFact]
+	public void MlKemHybridExchange()
+	{
+		var algorithm = SshAlgorithms.KeyExchange.MlKem768Nistp256;
+		Skip.IfNot(algorithm.IsAvailable, "ML-KEM is unavailable.");
+		using var client = algorithm.CreateKeyExchange();
+		using var server = (IKeyEncapsulation)algorithm.CreateKeyExchange();
+		var init = client.StartKeyExchange();
+		Assert.Equal(1184 + 65, init.Count);
+		Assert.Equal(4, init[1184]);
+		var reply = server.Encapsulate(init, out var expected);
+		Assert.Equal(1088 + 65, reply.Count);
+		Assert.Equal(4, reply[1088]);
+		Assert.Equal(32, expected.Count);
+		Assert.Equal(expected, client.DecryptKeyExchange(reply));
+
+		Assert.Throws<SshConnectionException>(() => client.DecryptKeyExchange(reply.Slice(1, reply.Count - 1)));
+		Assert.Throws<SshConnectionException>(() => server.Encapsulate(new Buffer(init.Count + 1), out _));
+		var invalidKey = init.Copy();
+		invalidKey[0] = 0xff;
+		invalidKey[1] |= 0x0f; // First 12-bit coefficient exceeds the ML-KEM modulus.
+		Assert.Throws<SshConnectionException>(() => server.Encapsulate(invalidKey, out _));
+		init[1184] = 0;
+		Assert.Throws<SshConnectionException>(() => server.Encapsulate(init, out _));
+	}
+#endif
+
+#if SSH_ENABLE_MLDSA
+	[Fact]
+	public void MlDsaAvailabilityAndPreference()
+	{
+		var dsa = SshAlgorithms.PublicKey.MlDsa65;
+		var composite = SshAlgorithms.PublicKey.MlDsa44Ed25519;
+#if NET10_0_OR_GREATER
+		Assert.Equal(System.Security.Cryptography.MLDsa.IsSupported, dsa.IsAvailable);
+#pragma warning disable SYSLIB5006 // Composite ML-DSA is experimental in .NET 10.
+		Assert.Equal(System.Security.Cryptography.CompositeMLDsa.IsAlgorithmSupported(
+			System.Security.Cryptography.CompositeMLDsaAlgorithm.MLDsa44WithEd25519), composite.IsAvailable);
+#pragma warning restore SYSLIB5006
+#endif
+		var config = new SshSessionConfiguration();
+		Assert.Same(composite, config.PublicKeyAlgorithms.First());
+		Assert.Contains(dsa, config.PublicKeyAlgorithms.TakeWhile(a => a is MlDsa));
+		Assert.Contains(SshAlgorithms.PublicKey.RsaWithSha512, config.PublicKeyAlgorithms);
+		Assert.Contains(SshAlgorithms.PublicKey.ECDsaSha2Nistp256, config.PublicKeyAlgorithms);
+	}
+
+	[SkippableTheory]
+	[InlineData(MlDsa.MlDsa44, 2420)]
+	[InlineData(MlDsa.MlDsa65, 3309)]
+	[InlineData(MlDsa.MlDsa87, 4627)]
+	[InlineData(MlDsa.MlDsa44Ed25519, 2484)]
+	public void MlDsaSignVerify(string name, int signatureSize)
+	{
+		var algorithm = GetAlgorithmByName<PublicKeyAlgorithm>(typeof(SshAlgorithms.PublicKey), name);
+		Skip.IfNot(algorithm.IsAvailable, $"{name} is unavailable.");
+		using var generated = algorithm.GenerateKeyPair();
+		using var privateKey = KeyPair.ImportKey(KeyPair.ExportPrivateKey(generated));
+		using var publicKey = KeyPair.ImportKey(KeyPair.ExportPublicKey(generated));
+		Assert.False(publicKey.HasPrivateKey);
+		Assert.Throws<InvalidOperationException>(() => algorithm.CreateSigner(publicKey));
+		using var signer = algorithm.CreateSigner(privateKey);
+		using var verifier = algorithm.CreateVerifier(publicKey);
+		var signature = new Buffer(signatureSize);
+		Buffer message = Encoding.ASCII.GetBytes("SSH signature test");
+		signer.Sign(message, signature);
+		Assert.True(verifier.Verify(message, signature));
+		Assert.False(verifier.Verify(Buffer.Empty, signature));
+		signature[0] ^= 1;
+		Assert.False(verifier.Verify(message, signature));
+		signature[0] ^= 1;
+		signature[signature.Count - 1] ^= 1;
+		Assert.False(verifier.Verify(message, signature));
+	}
+#endif
+
 	[Theory]
 	[InlineData(DiffieHellman.DHGroup14Sha256)]
 	[InlineData(DiffieHellman.DHGroup16Sha512)]

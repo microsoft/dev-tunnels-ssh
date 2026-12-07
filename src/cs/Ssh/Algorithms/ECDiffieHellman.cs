@@ -16,11 +16,11 @@ public class ECDiffieHellman : KeyExchangeAlgorithm
 	public const string EcdhNistp384 = "ecdh-sha2-nistp384";
 	public const string EcdhNistp521 = "ecdh-sha2-nistp521";
 
-	private delegate byte[] RawSecretAgreement(
+	internal delegate byte[] RawSecretAgreement(
 		System.Security.Cryptography.ECDiffieHellman ecdh, ECDiffieHellmanPublicKey otherPublicKey);
 
 	// Keep the .NET Standard target while using the public API on runtimes with native ECDH.
-	private static readonly RawSecretAgreement? DeriveRawSecretAgreement = LoadRawSecretAgreement();
+	internal static readonly RawSecretAgreement? DeriveRawSecretAgreement = LoadRawSecretAgreement();
 	private static Type? ImplementationType { get; } =
 		DeriveRawSecretAgreement == null ? LoadImplementationType() : null;
 	private static MethodInfo? DeriveSecretMethod { get; set; }

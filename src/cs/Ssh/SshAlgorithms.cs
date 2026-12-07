@@ -28,6 +28,9 @@ public static class SshAlgorithms
 	{
 		public static KeyExchangeAlgorithm? None { get; } = null;
 
+#if SSH_ENABLE_MLKEM
+		public static KeyExchangeAlgorithm MlKem768Nistp256 { get; } = new MlKem();
+#endif
 		public static KeyExchangeAlgorithm DHGroup14Sha256 { get; } = new DiffieHellman(DiffieHellman.DHGroup14Sha256, 2048, HmacAlgorithm.Sha256);
 		public static KeyExchangeAlgorithm DHGroup16Sha512 { get; } = new DiffieHellman(DiffieHellman.DHGroup16Sha512, 4096, HmacAlgorithm.Sha512);
 
@@ -42,6 +45,12 @@ public static class SshAlgorithms
 	{
 		public static PublicKeyAlgorithm? None { get; } = null;
 
+#if SSH_ENABLE_MLDSA
+		public static PublicKeyAlgorithm MlDsa44Ed25519 { get; } = new MlDsa(MlDsa.MlDsa44Ed25519);
+		public static PublicKeyAlgorithm MlDsa44 { get; } = new MlDsa(MlDsa.MlDsa44);
+		public static PublicKeyAlgorithm MlDsa65 { get; } = new MlDsa(MlDsa.MlDsa65);
+		public static PublicKeyAlgorithm MlDsa87 { get; } = new MlDsa(MlDsa.MlDsa87);
+#endif
 		public static PublicKeyAlgorithm RsaWithSha256 { get; } = new Rsa(Rsa.RsaWithSha256, HmacAlgorithm.Sha256);
 		public static PublicKeyAlgorithm RsaWithSha512 { get; } = new Rsa(Rsa.RsaWithSha512, HmacAlgorithm.Sha512);
 

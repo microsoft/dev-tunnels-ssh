@@ -59,6 +59,8 @@
 		<DefineConstants>$(DefineConstants);SSH_ENABLE_AESGCM</DefineConstants>
 		<DefineConstants>$(DefineConstants);SSH_ENABLE_PBKDF2</DefineConstants>
 		<DefineConstants>$(DefineConstants);SSH_ENABLE_ECDH</DefineConstants>
+		<DefineConstants>$(DefineConstants);SSH_ENABLE_MLKEM</DefineConstants>
+		<DefineConstants>$(DefineConstants);SSH_ENABLE_MLDSA</DefineConstants>
 	</PropertyGroup>
 
 </Project>

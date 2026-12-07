@@ -6,6 +6,9 @@ exporting.
 ## Supported Key Algorithms
  - RSA (2048, 4096)
  - ECDSA (P-256, P-384, P-521)
+ - ML-DSA (44, 65, 87) and composite ML-DSA-44/Ed25519, when supported by the
+   .NET runtime and OS. Both support SSH public keys and PKCS#8; the composite
+   also supports OpenSSH private keys.
 
 ## Supported Key Formats
 

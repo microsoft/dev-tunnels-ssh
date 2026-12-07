@@ -67,9 +67,16 @@ public class InteropTests
 	[InlineData("ecdh-sha2-nistp384", ECDsa.ECDsaSha2Nistp384, "hmac-sha2-512")]
 	[InlineData("ecdh-sha2-nistp521", ECDsa.ECDsaSha2Nistp521, "hmac-sha2-512-etm@openssh.com")]
 #endif
+#if SSH_ENABLE_MLKEM
+	[InlineData(MlKem.MlKem768Nistp256, Rsa.RsaWithSha512, "hmac-sha2-512")]
+#endif
+#if SSH_ENABLE_MLDSA && SSH_ENABLE_ECDH
+	[InlineData("ecdh-sha2-nistp256", MlDsa.MlDsa44Ed25519, "hmac-sha2-512")]
+#endif
 	public Task InteropWithSshClientTool(string kexAlg, string pkAlg, string hmacAlg)
 	{
-		return InteropWithSshClient(FindSshExePath("ssh"), string.Empty, kexAlg, pkAlg, hmacAlg);
+		var options = GetOpenSshAlgorithmOptions(kexAlg, pkAlg);
+		return InteropWithSshClient(FindSshExePath("ssh"), options, kexAlg, pkAlg, hmacAlg);
 	}
 
 	/// <summary>
@@ -219,7 +226,7 @@ public class InteropTests
 				}
 			};
 
-			KeyPair.ExportPrivateKeyFile(clientKey, clientKeyFile, null, KeyFormat.Pkcs1);
+			KeyPair.ExportPrivateKeyFile(clientKey, clientKeyFile, null, InteropPrivateKeyFormat(clientKey));
 
 			string keyAlg = serverKey.KeyAlgorithmName;
 			var serverPublicKey = serverKey.GetPublicKeyBytes();
@@ -318,10 +325,61 @@ public class InteropTests
 	[InlineData("ecdh-sha2-nistp384", ECDsa.ECDsaSha2Nistp384, "hmac-sha2-512")]
 	[InlineData("ecdh-sha2-nistp521", ECDsa.ECDsaSha2Nistp521, "hmac-sha2-512-etm@openssh.com")]
 #endif
+#if SSH_ENABLE_MLKEM
+	[InlineData(MlKem.MlKem768Nistp256, Rsa.RsaWithSha512, "hmac-sha2-512")]
+#endif
+#if SSH_ENABLE_MLDSA && SSH_ENABLE_ECDH
+	[InlineData("ecdh-sha2-nistp256", MlDsa.MlDsa44Ed25519, "hmac-sha2-512")]
+#endif
 	public Task InteropWithSshServerTool(string kexAlg, string pkAlg, string hmacAlg)
 	{
-		return InteropWithSshServer(FindSshExePath("sshd"), string.Empty, kexAlg, pkAlg, hmacAlg);
+		var options = GetOpenSshAlgorithmOptions(kexAlg, pkAlg) + " -o ListenAddress=127.0.0.1";
+		return InteropWithSshServer(FindSshExePath("sshd"), options, kexAlg, pkAlg, hmacAlg);
 	}
+
+	private static KeyFormat InteropPrivateKeyFormat(IKeyPair key)
+	{
+#if SSH_ENABLE_MLDSA
+		if (key is MlDsa.KeyPair) return KeyFormat.OpenSsh;
+#endif
+		return KeyFormat.Pkcs1;
+	}
+
+	private static string GetOpenSshAlgorithmOptions(string kex, string pk)
+	{
+#if SSH_ENABLE_MLKEM
+		if (kex == MlKem.MlKem768Nistp256)
+		{
+			RequireOpenSshAlgorithm(SshAlgorithms.KeyExchange.MlKem768Nistp256, "kex");
+			return $" -o KexAlgorithms={kex}";
+		}
+#endif
+#if SSH_ENABLE_MLDSA
+		if (pk == MlDsa.MlDsa44Ed25519)
+		{
+			RequireOpenSshAlgorithm(SshAlgorithms.PublicKey.MlDsa44Ed25519, "key");
+			return $" -o HostKeyAlgorithms={pk} -o PubkeyAcceptedAlgorithms={pk}";
+		}
+#endif
+		return string.Empty;
+	}
+
+#if SSH_ENABLE_MLKEM || SSH_ENABLE_MLDSA
+	private static void RequireOpenSshAlgorithm(SshAlgorithm algorithm, string category)
+	{
+		Skip.IfNot(algorithm.IsAvailable, $".NET does not support {algorithm.Name} on this platform.");
+		var query = new ProcessStartInfo(FindSshExePath("ssh"), "-Q " + category)
+		{
+			UseShellExecute = false,
+			RedirectStandardOutput = true,
+		};
+		using var process = Process.Start(query);
+		var algorithms = process.StandardOutput.ReadToEnd().Split(new[] { '\n', '\r' });
+		process.WaitForExit();
+		Assert.Equal(0, process.ExitCode);
+		Skip.IfNot(algorithms.Contains(algorithm.Name), $"OpenSSH does not support {algorithm.Name}.");
+	}
+#endif
 
 	/// <summary>
 	/// Launches an external server using the TS SSH lib, then connects to it using this library
@@ -372,7 +430,7 @@ public class InteropTests
 		var processOutput = new StringBuilder();
 		try
 		{
-			KeyPair.ExportPrivateKeyFile(serverKey, hostKeyFile, null, KeyFormat.Pkcs1);
+			KeyPair.ExportPrivateKeyFile(serverKey, hostKeyFile, null, InteropPrivateKeyFormat(serverKey));
 			KeyPair.ExportPublicKeyFile(clientKey, authorizedKeysFile, KeyFormat.Ssh);
 
 			string args =

@@ -110,6 +110,16 @@ public class Pkcs8KeyFormatter : IKeyFormatter
 	{
 		if (keyPair == null) throw new ArgumentNullException(nameof(keyPair));
 
+#if SSH_ENABLE_MLDSA
+		if (keyPair is MlDsa.KeyPair mlDsa)
+		{
+			return new KeyData
+			{
+				KeyType = includePrivate ? PrivateKeyType : PublicKeyType,
+				Data = mlDsa.ExportPkcs8Key(includePrivate).ToArray(),
+			};
+		}
+#endif
 		if (includePrivate)
 		{
 			if (!keyPair.HasPrivateKey)
@@ -181,6 +191,10 @@ public class Pkcs8KeyFormatter : IKeyFormatter
 		var keyAlgorithm = oidReader.ReadObjectIdentifier();
 		var keyBytes = reader.ReadBitString();
 
+#if SSH_ENABLE_MLDSA
+		if (GetMlDsa(keyAlgorithm) is MlDsa mlDsa)
+			return mlDsa.ImportPkcs8Key(keyData.Data, includePrivate: false);
+#endif
 		if (!Importers.TryGetValue(keyAlgorithm.Value!, out var import))
 		{
 			throw new NotSupportedException(
@@ -203,6 +217,10 @@ public class Pkcs8KeyFormatter : IKeyFormatter
 		var keyAlgorithm = oidReader.ReadObjectIdentifier();
 		var keyBytes = reader.ReadOctetString();
 
+#if SSH_ENABLE_MLDSA
+		if (GetMlDsa(keyAlgorithm) is MlDsa mlDsa)
+			return mlDsa.ImportPkcs8Key(keyData.Data, includePrivate: true);
+#endif
 		if (!Importers.TryGetValue(keyAlgorithm.Value!, out var import))
 		{
 			throw new NotSupportedException(
@@ -211,6 +229,17 @@ public class Pkcs8KeyFormatter : IKeyFormatter
 
 		return import(keyBytes, ref oidReader, includePrivate: true);
 	}
+
+#if SSH_ENABLE_MLDSA
+	private static PublicKeyAlgorithm? GetMlDsa(Oid oid) => oid.Value switch
+	{
+		"2.16.840.1.101.3.4.3.17" => SshAlgorithms.PublicKey.MlDsa44,
+		"2.16.840.1.101.3.4.3.18" => SshAlgorithms.PublicKey.MlDsa65,
+		"2.16.840.1.101.3.4.3.19" => SshAlgorithms.PublicKey.MlDsa87,
+		"1.3.6.1.5.5.7.6.39" => SshAlgorithms.PublicKey.MlDsa44Ed25519,
+		_ => null,
+	};
+#endif
 
 	private static IKeyPair ImportRsaKey(
 		Buffer keyBytes,

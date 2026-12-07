@@ -63,6 +63,31 @@ public class SessionTests : IDisposable
 		this.serverSession.Dispose();
 	}
 
+#if SSH_ENABLE_MLDSA
+	[Fact]
+	public async Task PreferAvailableSignatureAndAdvertiseOnlySupportedAlgorithms()
+	{
+		var mlDsa = SshAlgorithms.PublicKey.MlDsa65;
+		using var pqHostKey = mlDsa.IsAvailable ? mlDsa.GenerateKeyPair() : null;
+		using var pqClientKey = mlDsa.IsAvailable ? mlDsa.GenerateKeyPair() : null;
+		if (pqHostKey != null)
+		{
+			this.serverSession.Credentials = new[] { this.sessionPair.ServerKey, pqHostKey };
+		}
+
+		IKeyPair hostKey = null;
+		this.clientSession.Authenticating += (_, e) => hostKey = e.PublicKey;
+		await this.sessionPair.ConnectAsync(authenticate: false).WithTimeout(Timeout);
+		var credentials = new SshClientCredentials(TestUsername, pqClientKey ?? this.sessionPair.ClientKey);
+		Assert.True(await this.clientSession.AuthenticateAsync(credentials).WithTimeout(Timeout));
+		Assert.Equal((pqHostKey ?? this.sessionPair.ServerKey).GetPublicKeyBytes(), hostKey.GetPublicKeyBytes());
+
+		var advertised = this.clientSession.ProtocolExtensions[SshProtocolExtensionNames.ServerSignatureAlgorithms].Split(',');
+		var expected = this.serverSession.Config.PublicKeyAlgorithms.Where(a => a.IsAvailable).Select(a => a.Name);
+		Assert.Equal(expected, advertised);
+	}
+#endif
+
 	[Fact]
 	public async Task CloseSessionStream()
 	{

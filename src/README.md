@@ -25,6 +25,7 @@ This document maps every feature and algorithm to the platforms that support it.
 
 | Algorithm | C# | TypeScript |
 |---|---|---|
+| `mlkem768nistp256-sha256` | Yes | No |
 | `ecdh-sha2-nistp521` | Yes | Yes |
 | `ecdh-sha2-nistp384` | Yes | Yes |
 | `ecdh-sha2-nistp256` | Yes | Yes |
@@ -32,26 +33,36 @@ This document maps every feature and algorithm to the platforms that support it.
 | `diffie-hellman-group14-sha256` | Yes | Yes |
 | `none` | Yes | Yes |
 
-**Default preference** (all platforms): ecdh-sha2-nistp384 > ecdh-sha2-nistp256 >
+**Default preference**: C# prefers `mlkem768nistp256-sha256` when the runtime supports it.
+The classical order on both platforms is ecdh-sha2-nistp384 > ecdh-sha2-nistp256 >
 diffie-hellman-group16-sha512 > diffie-hellman-group14-sha256
 
 **Platform notes:**
 - C#: ECDH requires Windows 10+ (auto-falls back to DH on older Windows).
-  Enabled via `SSH_ENABLE_ECDH` conditional compilation.
+- C#: ML-DSA algorithms are [not supported by the .NET runtime on Mac OS](https://learn.microsoft.com/en-us/dotnet/standard/security/cross-platform-cryptography#ml-kem). 
+
 
 ### Public Key
 
 | Algorithm | C# | TypeScript |
 |---|---|---|
+| `ssh-mldsa44-ed25519`, `ssh-mldsa-65`, `ssh-mldsa-44`, `ssh-mldsa-87` | Yes | No |
 | `rsa-sha2-512` | Yes | Yes |
 | `rsa-sha2-256` | Yes | Yes |
 | `ecdsa-sha2-nistp521` | Yes | Yes |
 | `ecdsa-sha2-nistp384` | Yes | Yes |
 | `ecdsa-sha2-nistp256` | Yes | Yes |
+| `ssh-ed25519`                      | No    | No    |
 | `none` | Yes | Yes |
 
-**Default preference** (all platforms): rsa-sha2-512 > rsa-sha2-256 >
+**Default preference**: C# prefers the ML-DSA algorithms in the order shown when
+supported by the runtime. The classical order on both platforms is rsa-sha2-512 > rsa-sha2-256 >
 ecdsa-sha2-nistp384 > ecdsa-sha2-nistp256
+
+**Platform notes:**
+ - C#: ML-DSA algorithms are [not supported by the runtime on Mac OS](https://learn.microsoft.com/en-us/dotnet/standard/security/cross-platform-cryptography#ml-kem).  
+- C#: The ML-DSA-44/ED25519 composite algorithm is [not yet supported](https://learn.microsoft.com/en-us/dotnet/standard/security/cross-platform-cryptography#composite-ml-dsa) on any platform as of .NET 11.
+- C#: ED25519 is not yet supported by any version of .NET. See https://github.com/dotnet/runtime/issues/63174
 
 ### Encryption
 

@@ -30,6 +30,10 @@ public class OpenSshKeyFormatter : IKeyFormatter
 		Exporters[ECDsa.ECDsaSha2Nistp256] = ExportECKey;
 		Exporters[ECDsa.ECDsaSha2Nistp384] = ExportECKey;
 		Exporters[ECDsa.ECDsaSha2Nistp521] = ExportECKey;
+#if SSH_ENABLE_MLDSA
+		Importers[MlDsa.MlDsa44Ed25519] = ImportCompositeKey;
+		Exporters[MlDsa.MlDsa44Ed25519] = ExportCompositeKey;
+#endif
 	}
 
 	public delegate IKeyPair Importer(ref SshDataReader keyReader);
@@ -165,6 +169,44 @@ public class OpenSshKeyFormatter : IKeyFormatter
 
 		return keyPair;
 	}
+
+#if SSH_ENABLE_MLDSA
+	private static IKeyPair ImportCompositeKey(ref SshDataReader keyReader)
+	{
+		var publicKey = keyReader.ReadBinary();
+		var privateKey = keyReader.ReadBinary();
+		var algorithm = (MlDsa)SshAlgorithms.PublicKey.MlDsa44Ed25519;
+		var key = algorithm.ImportPrivateKey(privateKey);
+		if (!ReadRawPublicKey(key).Equals(publicKey))
+		{
+			key.Dispose();
+			throw new CryptographicException("Public key does not match the composite private key.");
+		}
+
+		return key;
+	}
+
+	private static void ExportCompositeKey(IKeyPair keyPair, ref SshDataWriter keyWriter)
+	{
+		keyWriter.WriteBinary(ReadRawPublicKey(keyPair));
+		var seed = ((MlDsa.KeyPair)keyPair).ExportPrivateKey();
+		try
+		{
+			keyWriter.WriteBinary(seed);
+		}
+		finally
+		{
+			seed.Clear();
+		}
+	}
+
+	private static Buffer ReadRawPublicKey(IKeyPair keyPair)
+	{
+		var reader = new SshDataReader(keyPair.GetPublicKeyBytes());
+		reader.ReadString(Encoding.ASCII);
+		return reader.ReadBinary();
+	}
+#endif
 
 	private static IKeyPair ImportRsaKey(ref SshDataReader keyReader)
 	{
