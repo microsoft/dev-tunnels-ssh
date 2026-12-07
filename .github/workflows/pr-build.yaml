@@ -41,12 +41,6 @@ jobs:
           sudo ln -sfn $(brew --prefix)/Cellar/openssl\@3/$OPENSSL3_VERSION/lib/libcrypto.3.dylib /usr/local/lib/libcrypto.3.dylib
         if: matrix.os == 'macOS-latest'
 
-      - name: Install dotnet versions
-        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
-        with:
-          dotnet-version: |
-            8.0.x
-
       - name: Use global.json dotnet version
         uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
@@ -78,8 +72,8 @@ jobs:
         run: npm run test-ts
         continue-on-error: true
 
-      - name: Test .NET 8
-        run: npm run test-cs -- --release --serial --framework net8.0
+      - name: Test .NET 10
+        run: npm run test-cs -- --release --serial --framework net10.0
         continue-on-error: true
 
       - name: Test .NET Framework 4.8

@@ -40,7 +40,7 @@
 		</PropertyGroup>
 		<Exec
 			Condition=" '@(CoverageData)' != '' "
-			Command="&quot;$(ReportGeneratorTool)&quot; -verbosity:Info -reports:&quot;@(CoverageData)&quot; -targetdir:&quot;$(CoverageDir)&quot; -reporttypes:&quot;Cobertura;TextSummary;CsvSummary;HtmlInline_AzurePipelines_Dark&quot;"
+			Command="dotnet &quot;$(ReportGeneratorTool)&quot; -verbosity:Info -reports:&quot;@(CoverageData)&quot; -targetdir:&quot;$(CoverageDir)&quot; -reporttypes:&quot;Cobertura;TextSummary;CsvSummary;HtmlInline_AzurePipelines_Dark&quot;"
 			ContinueOnError="True" />
 	</Target>
 

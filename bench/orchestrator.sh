@@ -111,7 +111,7 @@ for platform in "${PLATFORM_LIST[@]}"; do
             if [[ "$(uname)" == "Darwin" ]] && [[ -d "/opt/homebrew/lib" ]]; then
                 export DYLD_FALLBACK_LIBRARY_PATH="/opt/homebrew/lib:${DYLD_FALLBACK_LIBRARY_PATH:-}"
             fi
-            CS_ASSEMBLY="$BIN_DIR/Release/Ssh.Benchmark/net8.0/Microsoft.DevTunnels.Ssh.Benchmark.dll"
+            CS_ASSEMBLY="$BIN_DIR/Release/Ssh.Benchmark/net10.0/Microsoft.DevTunnels.Ssh.Benchmark.dll"
             dotnet "$CS_ASSEMBLY" "--json=$JSON_OUT" $VERIFY_FLAG "$RUNS"
             ;;
         ts)

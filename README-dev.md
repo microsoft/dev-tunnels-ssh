@@ -3,7 +3,7 @@ This document contains information about building, debugging, testing,
 and benchmarking the C# and TS SSH libraries.
 
 ## Prerequisites
- - Install the **.NET SDK** matching the version specified in
+ - Install the **.NET 10 SDK** matching the version specified in
  [`global.json`](./global.json).
  - Install **Node.js** version 10.x or above.
  - Install the [Azure Artifacts Credential Provider](https://github.com/Microsoft/artifacts-credprovider)
@@ -26,8 +26,9 @@ Command-line builds are driven by scripts in `build.js`.
 Append `--release` to a build or pack command to specify release flavor
 instead of the default debug.
 
-The .NET builds produce 2 outputs for each assembly, due to
-multi-targeting to .NET Standard 2.0 and 2.1.
+The C# libraries target .NET Standard 2.1 and also target .NET Framework 4.8
+when built on Windows. The tests and benchmarks target .NET 10 and also
+target .NET Framework 4.8 on Windows.
 
 ## Testing
 ### .NET Testing
@@ -37,9 +38,10 @@ npm run test-cs
 To run/debug an individual test case or subset of test cases matching a
 substring, use a command similar to the following:
 ```
-npm run test-cs --framework net8.0 --filter crypto
+npm run test-cs -- --framework net10.0 --filter crypto
 ```
-Or open `SSH.sln` in Visual Studio 2019 and use the Test Explorer.
+Or open `SSH.sln` in a version of Visual Studio that supports the .NET 10 SDK
+and use the Test Explorer.
 
 A few of the .NET test cases test interop against the TypeScript lib,
 so that code must have been built also.

@@ -20,7 +20,7 @@ bench/
 ├── common/
 │   └── report-generator.js  # Generates Markdown comparison report from JSON
 ├── cs/
-│   └── Ssh.Benchmark/       # C# benchmark harness (.NET 8)
+│   └── Ssh.Benchmark/       # C# benchmark harness (.NET 10)
 └── ts/
     └── ssh-bench/           # TypeScript benchmark harness (Node.js)
 ```
@@ -119,7 +119,7 @@ Each platform writes a JSON file with this structure:
 {
   "metadata": {
     "platform": "cs",
-    "platformVersion": ".NET 8.0.12",
+    "platformVersion": ".NET 10.0.5",
     "os": "darwin-arm64",
     "timestamp": "2026-03-05T15:12:00Z",
     "runCount": 20,
@@ -161,18 +161,18 @@ Reads all `*-results.json` files from a directory and produces a Markdown report
 
 ## Running Platforms Independently
 
-### C# (.NET 8)
+### C# (.NET 10)
 
 ```bash
 # Build
 node build.js build-cs --release
 
 # Run all benchmarks
-dotnet out/bin/Release/Ssh.Benchmark/net8.0/Microsoft.DevTunnels.Ssh.Benchmark.dll \
+dotnet out/bin/Release/Ssh.Benchmark/net10.0/Microsoft.DevTunnels.Ssh.Benchmark.dll \
   --json=results.json 20
 
 # Run specific benchmarks by name
-dotnet out/bin/Release/Ssh.Benchmark/net8.0/Microsoft.DevTunnels.Ssh.Benchmark.dll \
+dotnet out/bin/Release/Ssh.Benchmark/net10.0/Microsoft.DevTunnels.Ssh.Benchmark.dll \
   session encrypted-200
 ```
 
@@ -290,7 +290,7 @@ Specific fields checked per message type:
 
 | Aspect | C# | TypeScript |
 |--------|-----|-----------|
-| Runtime | .NET 8 | Node.js 20 |
+| Runtime | .NET 10 | Node.js 20 |
 | Session transport | TCP (loopback) | TCP (loopback) |
 | AES-GCM | Conditional (`SSH_ENABLE_AESGCM`) | Always available |
 | ECDH | Conditional (`SSH_ENABLE_ECDH`) | Always available |
@@ -322,6 +322,6 @@ The report generator uses a **200x ratio threshold** for algorithm and serializa
 
 ## Troubleshooting
 
-- **`dotnet: command not found`** — The orchestrator auto-detects `~/.dotnet/dotnet`. Ensure .NET 8 SDK is installed.
+- **`dotnet: command not found`** — The orchestrator auto-detects `~/.dotnet/dotnet`. Ensure the .NET 10 SDK is installed.
 - **ECDH failures on macOS** — The orchestrator sets `DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib` for Homebrew's libssl. Ensure OpenSSL is installed via `brew install openssl`.
 - **Stale results** — Always use `--release` builds (the orchestrator does this automatically). Debug builds have significantly different performance characteristics.

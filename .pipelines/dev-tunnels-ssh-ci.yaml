@@ -41,12 +41,6 @@ jobs:
         fetchTags: false
 
       - task: UseDotNet@2
-        displayName: Install .NET 8 Runtime
-        inputs:
-          packageType: runtime
-          version: 8.0.x
-
-      - task: UseDotNet@2
         displayName: Use .NET SDK specified by global.json
         inputs:
           useGlobalJson: true
@@ -122,11 +116,11 @@ jobs:
           customCommand: run test-ts -- --release --serial --coverage
 
       - task: Npm@1
-        displayName: Test (.NET 8)
+        displayName: Test (.NET 10)
         inputs:
           command: custom
           verbose: false
-          customCommand: run test-cs -- --release --serial --coverage --framework net8.0
+          customCommand: run test-cs -- --release --serial --coverage --framework net10.0
 
       - task: Npm@1
         displayName: Test (.NET Framework 4.8)
@@ -248,12 +242,6 @@ jobs:
             sudo ln -sfn $(brew --prefix)/Cellar/openssl\@3/$OPENSSL3_VERSION/lib/libcrypto.3.dylib /usr/local/lib/libcrypto.3.dylib
 
       - task: UseDotNet@2
-        displayName: Install .NET 8 Runtime
-        inputs:
-          packageType: runtime
-          version: 8.0.x
-
-      - task: UseDotNet@2
         displayName: Use .NET SDK specified by global.json
         inputs:
           useGlobalJson: true
@@ -286,8 +274,8 @@ jobs:
           customCommand: run test-ts -- --release --serial
 
       - task: Npm@1
-        displayName: Test (.NET 8)
+        displayName: Test (.NET 10)
         inputs:
           command: custom
           verbose: false
-          customCommand: run test-cs -- --release --serial --framework net8.0
+          customCommand: run test-cs -- --release --serial --framework net10.0

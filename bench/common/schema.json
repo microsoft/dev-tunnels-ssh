@@ -17,7 +17,7 @@
         },
         "platformVersion": {
           "type": "string",
-          "description": "Runtime version (e.g. .NET 8.0, Node 20.x, go1.22)."
+          "description": "Runtime version (e.g. .NET 10.0, Node 20.x, go1.22)."
         },
         "os": {
           "type": "string",

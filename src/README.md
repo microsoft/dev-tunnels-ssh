@@ -12,7 +12,7 @@ This document maps every feature and algorithm to the platforms that support it.
 | | C# | TypeScript |
 |---|---|---|
 | **Module** | `Microsoft.DevTunnels.Ssh` | `@microsoft/dev-tunnels-ssh` |
-| **Runtime** | .NET 4.8 / .NET 6+ / .NET 8+ | Node.js 20+ / Browser |
+| **Runtime** | .NET Framework 4.8 / .NET 6+ (tested on .NET 10) | Node.js 20+ / Browser |
 | **Crypto backend** | CNG (Windows), OpenSSL (Mac/Linux) | Node.js `crypto` / Web Crypto API |
 | **Async model** | async/await (Tasks) | async/await (Promises) |
 | **API style** | Events (`EventHandler<T>`) | Events (vscode-jsonrpc `Emitter`) |
@@ -208,9 +208,10 @@ Each platform ships three packages with the same functional split:
 | .NET Framework 4.8 | Windows only. No AES-GCM, no `Span<T>` optimization. |
 | .NET Standard 2.1 / .NET 6+ | Cross-platform. Full feature support. |
 | .NET 8+ | Cross-platform. Trimming support, OpenSSL v3. |
+| .NET 10+ on macOS | Uses native .NET cryptography for ECDH and AES-GCM; no OpenSSL install required. |
 | ECDH on Windows | Requires Windows 10+ (`BCRYPT_KDF_RAW_SECRET`). Auto-disabled on older. |
 | AES-GCM | Requires .NET Standard 2.1+. Falls back to CBC/CTR on .NET Framework. |
-| macOS/Linux crypto | Requires OpenSSL installed. |
+| Linux and older macOS runtimes | Require OpenSSL for ECDH and AES-GCM. |
 
 ### TypeScript
 

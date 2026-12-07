@@ -3,7 +3,7 @@
 	<Import Project="../../Directory.Build.props" />
 
 	<PropertyGroup>
-		<TargetFrameworks>net8.0</TargetFrameworks>
+		<TargetFrameworks>net10.0</TargetFrameworks>
 		<TargetFrameworks Condition=" '$(OS)' == 'Windows_NT' ">net48;$(TargetFrameworks)</TargetFrameworks>
 
 		<IsPackable>false</IsPackable>
@@ -20,17 +20,17 @@
 		<PackageReference Include="xunit.runner.visualstudio" Version="2.4.3" />
 		<PackageReference Include="Xunit.SkippableFact" Version="1.3.12" />
 		<PackageReference Include="altcover" Version="8.9.3" />
-		<PackageReference Include="ReportGenerator" Version="5.3.9" />
+		<PackageReference Include="ReportGenerator" Version="5.6.3" />
 	</ItemGroup>
 
 	<PropertyGroup>
 		<!-- AltCover properties -->
-		<AltCover Condition=" '$(CodeCoverage)' == 'true' AND '$(TargetFramework)' == 'net8.0' ">true</AltCover>
+		<AltCover Condition=" '$(CodeCoverage)' == 'true' AND '$(TargetFramework)' == 'net10.0' ">true</AltCover>
 		<AltCoverReport>$(TestResultsDirectory)/$(MSBuildProjectName)-coverage.xml</AltCoverReport>
 		<AltCoverAssemblyExcludeFilter>Test|xunit|AltCover</AltCoverAssemblyExcludeFilter>
 		<AltCoverTypeFilter>System.Runtime|CodeAnalysis|ThisAssembly</AltCoverTypeFilter>
 
-		<ReportGeneratorTool>$(NuGetPackageRoot)ReportGenerator\5.3.9\tools\net8.0\ReportGenerator.exe</ReportGeneratorTool>
+		<ReportGeneratorTool>$(NuGetPackageRoot)reportgenerator/5.6.3/tools/net10.0/ReportGenerator.dll</ReportGeneratorTool>
 	</PropertyGroup>
 
 </Project>

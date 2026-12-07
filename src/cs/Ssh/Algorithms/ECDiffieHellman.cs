@@ -16,7 +16,13 @@ public class ECDiffieHellman : KeyExchangeAlgorithm
 	public const string EcdhNistp384 = "ecdh-sha2-nistp384";
 	public const string EcdhNistp521 = "ecdh-sha2-nistp521";
 
-	private static Type? ImplementationType { get; } = LoadImplementationType();
+	private delegate byte[] RawSecretAgreement(
+		System.Security.Cryptography.ECDiffieHellman ecdh, ECDiffieHellmanPublicKey otherPublicKey);
+
+	// Keep the .NET Standard target while using the public API on runtimes with native ECDH.
+	private static readonly RawSecretAgreement? DeriveRawSecretAgreement = LoadRawSecretAgreement();
+	private static Type? ImplementationType { get; } =
+		DeriveRawSecretAgreement == null ? LoadImplementationType() : null;
 	private static MethodInfo? DeriveSecretMethod { get; set; }
 
 	public ECDiffieHellman(string name, int keySizeInBits, string hashAlgorithmName)
@@ -28,7 +34,32 @@ public class ECDiffieHellman : KeyExchangeAlgorithm
 	{
 	}
 
-	public override bool IsAvailable => ImplementationType != null;
+	public override bool IsAvailable => DeriveRawSecretAgreement != null || ImplementationType != null;
+
+	private static RawSecretAgreement? LoadRawSecretAgreement()
+	{
+		if (Environment.Version.Major < 10)
+		{
+			return null;
+		}
+
+		var method = typeof(System.Security.Cryptography.ECDiffieHellman).GetMethod(
+			"DeriveRawSecretAgreement", new[] { typeof(ECDiffieHellmanPublicKey) })!;
+		return (RawSecretAgreement)method.CreateDelegate(typeof(RawSecretAgreement));
+	}
+
+	private static System.Security.Cryptography.ECDiffieHellman CreateEcdh(int keySizeInBits)
+	{
+		if (DeriveRawSecretAgreement != null)
+		{
+			var ecdh = System.Security.Cryptography.ECDiffieHellman.Create();
+			ecdh.KeySize = keySizeInBits;
+			return ecdh;
+		}
+
+		return (System.Security.Cryptography.ECDiffieHellman)Activator.CreateInstance(
+			ImplementationType!, keySizeInBits)!;
+	}
 
 #if NET6_0_OR_GREATER
 	[UnconditionalSuppressMessage(
@@ -96,8 +127,7 @@ public class ECDiffieHellman : KeyExchangeAlgorithm
 				throw new ArgumentNullException(nameof(hashAlgorithmName));
 			}
 
-			this.ecdh = (System.Security.Cryptography.ECDiffieHellman)Activator.CreateInstance(
-				ImplementationType!, keySizeInBits)!;
+			this.ecdh = CreateEcdh(keySizeInBits);
 
 			if (hashAlgorithmName == "SHA2-512")
 			{
@@ -136,9 +166,8 @@ public class ECDiffieHellman : KeyExchangeAlgorithm
 			// X and Y parameters are equal length, after a one-byte header.
 			var x = exchangeValue.Slice(1, (exchangeValue.Count - 1) / 2);
 			var y = exchangeValue.Slice(1 + x.Count, x.Count);
-			var otherEcdh = (System.Security.Cryptography.ECDiffieHellman)Activator.CreateInstance(
-				ImplementationType!, this.ecdh.KeySize)!;
-			var p = otherEcdh.ExportParameters(true);
+			using var otherEcdh = CreateEcdh(this.ecdh.KeySize);
+			var p = this.ecdh.ExportParameters(false);
 			otherEcdh.ImportParameters(new ECParameters
 			{
 				Curve = p.Curve,
@@ -150,7 +179,18 @@ public class ECDiffieHellman : KeyExchangeAlgorithm
 			});
 
 			BigInt sharedSecret;
-			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+			if (DeriveRawSecretAgreement != null)
+			{
+				using var otherPublicKey = otherEcdh.PublicKey;
+				var rawSecret = DeriveRawSecretAgreement(this.ecdh, otherPublicKey);
+				if (rawSecret.Length != ((this.ecdh.KeySize + 7) / 8))
+				{
+					throw new CryptographicException("ECDH shared secret is invalid length.");
+				}
+
+				sharedSecret = BigInt.FromByteArray(rawSecret, unsigned: true);
+			}
+			else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 			{
 				sharedSecret = DecryptKeyExchangeWithNcrypt(otherEcdh.PublicKey);
 			}

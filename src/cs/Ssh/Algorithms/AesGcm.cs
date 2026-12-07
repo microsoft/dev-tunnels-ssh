@@ -17,11 +17,19 @@ namespace Microsoft.DevTunnels.Ssh.Algorithms;
 /// </remarks>
 public class AesGcm : EncryptionAlgorithm
 {
+	private static readonly bool? RuntimeIsSupported = Environment.Version.Major >= 10
+		? (bool?)typeof(System.Security.Cryptography.AesGcm).GetProperty("IsSupported")!.GetValue(null)
+		: null;
+
 	public override bool IsAvailable
 	{
 		get
 		{
-			if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
+			if (RuntimeIsSupported.HasValue)
+			{
+				return RuntimeIsSupported.Value;
+			}
+			else if (RuntimeInformation.IsOSPlatform(OSPlatform.Windows))
 			{
 				return true;
 			}
@@ -43,7 +51,7 @@ public class AesGcm : EncryptionAlgorithm
 #if SSH_ENABLE_SPAN
 		var cipher = new System.Security.Cryptography.AesGcm(key.Span);
 #else
-			var cipher = new System.Security.Cryptography.AesGcm(key.ToArray());
+		var cipher = new System.Security.Cryptography.AesGcm(key.ToArray());
 #endif
 #pragma warning restore CA2000 // Dispose objects before losing scope
 		return new Cipher(isEncryption, cipher, BlockLength, iv);
