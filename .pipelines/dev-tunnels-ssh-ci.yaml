@@ -206,7 +206,7 @@ jobs:
           publishFeedCredentials: 'dev-tunnels-nuget'
           publishPackageMetadata: true
 
-      - task: EsrpRelease@11
+      - task: EsrpRelease@15
         condition: and(succeeded(), eq('${{ parameters.PublishNpmPackage }}', 'true'))
         inputs:
           connectedservicename: 'Devtunnels-esrp-ame-msi-wif2'
