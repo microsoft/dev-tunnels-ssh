@@ -88,10 +88,10 @@ public class SshSessionConfiguration
 #endif
 			KeyExchangeAlgorithms.Add(SshAlgorithms.KeyExchange.DHGroup16Sha512);
 			KeyExchangeAlgorithms.Add(SshAlgorithms.KeyExchange.DHGroup14Sha256);
-			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.RsaWithSha512);
-			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.RsaWithSha256);
 			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.ECDsaSha2Nistp384);
 			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.ECDsaSha2Nistp256);
+			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.RsaWithSha512);
+			PublicKeyAlgorithms.Add(SshAlgorithms.PublicKey.RsaWithSha256);
 #if SSH_ENABLE_AESGCM
 			EncryptionAlgorithms.Add(SshAlgorithms.Encryption.Aes256Gcm);
 #endif

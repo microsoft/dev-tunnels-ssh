@@ -111,10 +111,10 @@ Legend:
 | key-exchange | `ecdh-sha2-nistp256`            | ✔✔
 | key-exchange | `curve25519-sha256`             | ??   [1]
 | | |
-| public-key   | `rsa-sha2-512`                  | ✔✔✔
-| public-key   | `rsa-sha2-256`                  | ✔✔
+| public-key   | `ecdsa-sha2-nistp384`           | ✔✔✔
 | public-key   | `ecdsa-sha2-nistp256`           | ✔✔
-| public-key   | `ecdsa-sha2-nistp384`           | ✔✔
+| public-key   | `rsa-sha2-512`                  | ✔✔
+| public-key   | `rsa-sha2-256`                  | ✔✔
 | public-key   | `ecdsa-sha2-nistp521`           | ✔
 | public-key   | `ssh-ed25519`                   | ??   [1]
 | public-key   | `*-cert-v01@openssh.com`        | ??   [2]

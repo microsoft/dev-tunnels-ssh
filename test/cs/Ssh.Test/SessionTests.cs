@@ -64,6 +64,25 @@ public class SessionTests : IDisposable
 	}
 
 	[Fact]
+	public async Task PreferEcdsaHostKeyOverRsa()
+	{
+		var ecdsa = SshAlgorithms.PublicKey.ECDsaSha2Nistp384;
+		if (!ecdsa.IsAvailable)
+		{
+			return;
+		}
+
+		using var rsa = SshAlgorithms.PublicKey.RsaWithSha512.GenerateKeyPair();
+		this.serverSession.Credentials = new[] { rsa, this.sessionPair.ServerKey };
+		IKeyPair selectedKey = null;
+		this.clientSession.Authenticating += (sender, e) => selectedKey = e.PublicKey;
+		await this.sessionPair.ConnectAsync(authenticate: false).WithTimeout(Timeout);
+		Assert.True(await this.clientSession.AuthenticateServerAsync().WithTimeout(Timeout));
+		Assert.NotNull(selectedKey);
+		Assert.Equal(this.sessionPair.ServerKey.GetPublicKeyBytes(), selectedKey.GetPublicKeyBytes());
+	}
+
+	[Fact]
 	public async Task CloseSessionStream()
 	{
 		await this.sessionPair.ConnectAsync(authenticate: false).WithTimeout(Timeout);

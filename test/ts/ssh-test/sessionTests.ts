@@ -75,6 +75,22 @@ export class SessionTests {
 	}
 
 	@test
+	public async preferEcdsaHostKeyOverRsa() {
+		const [clientSession, serverSession] = await this.createSessions();
+		const ecdsa = SshAlgorithms.publicKey.ecdsaSha2Nistp384!;
+		const key = await ecdsa.generateKeyPair();
+		try {
+			serverSession.credentials.publicKeys.push(key);
+			await connectSessionPair(clientSession, serverSession, undefined, false);
+			assert.strictEqual(clientSession.algorithms?.publicKeyAlgorithmName, ecdsa.name);
+		} finally {
+			clientSession.dispose();
+			serverSession.dispose();
+			key.dispose();
+		}
+	}
+
+	@test
 	public async closeSessionStream() {
 		const [clientSession, serverSession] = await this.createSessions();
 		const [clientStream, serverStream] = await connectSessionPair(

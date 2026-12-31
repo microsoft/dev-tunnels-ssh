@@ -88,10 +88,10 @@ export class SshSessionConfiguration {
 			this.keyExchangeAlgorithms.push(SshAlgorithms.keyExchange.ecdhNistp256Sha256);
 			this.keyExchangeAlgorithms.push(SshAlgorithms.keyExchange.dhGroup16Sha512);
 			this.keyExchangeAlgorithms.push(SshAlgorithms.keyExchange.dhGroup14Sha256);
-			this.publicKeyAlgorithms.push(SshAlgorithms.publicKey.rsaWithSha512);
-			this.publicKeyAlgorithms.push(SshAlgorithms.publicKey.rsaWithSha256);
 			this.publicKeyAlgorithms.push(SshAlgorithms.publicKey.ecdsaSha2Nistp384);
 			this.publicKeyAlgorithms.push(SshAlgorithms.publicKey.ecdsaSha2Nistp256);
+			this.publicKeyAlgorithms.push(SshAlgorithms.publicKey.rsaWithSha512);
+			this.publicKeyAlgorithms.push(SshAlgorithms.publicKey.rsaWithSha256);
 			////this.encryptionAlgorithms.push(SshAlgorithms.encryption.aes256Cbc);
 			this.encryptionAlgorithms.push(SshAlgorithms.encryption.aes256Gcm);
 			this.encryptionAlgorithms.push(SshAlgorithms.encryption.aes256Ctr);
